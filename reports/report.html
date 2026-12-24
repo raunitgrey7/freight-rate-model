@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Freight rate model: report</title>
+<style>
+@page { size: A4; margin: 16mm 17mm; }
+* { box-sizing: border-box; }
+body { font: 10.2pt/1.48 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #191919; margin: 0; }
+h1 { font-size: 19pt; margin: 0 0 2pt; } h2 { font-size: 13pt; margin: 15pt 0 4pt; break-after: avoid; }
+p { margin: 5pt 0; } .by { color: #666; margin-bottom: 10pt; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 8pt; font-size: 9.3pt; }
+th, td { text-align: left; vertical-align: top; padding: 4pt 7pt; border-bottom: 0.6pt solid #dcdcdc; }
+th { color: #666; font-weight: 600; } td.n, th.n { text-align: right; } tr { break-inside: avoid; }
+figure { margin: 7pt 0 9pt; break-inside: avoid; } img { width: 100%; display: block; } figure.s img { width: 86%; }
+figcaption { color: #555; font-size: 9pt; margin-top: 2pt; } code { font: 9pt Menlo, monospace; background: #f3f3f3; padding: 0 3pt; border-radius: 2pt; }
+.key { background: #f1f6fd; border-left: 3pt solid #257de0; padding: 7pt 11pt; margin: 8pt 0; } .key p { margin: 3pt 0; }
+ul { margin: 4pt 0; padding-left: 15pt; } li { margin: 3pt 0; }
+</style></head><body>
+<h1>Freight rate model</h1>
+<div class="by">Raunit Kumar Thakur, machine learning assessment for Spotter</div>
+
+<div class="key">
+<p><b>Result.</b> On months the model had not seen, its average error is 1.2% of the rate (28 to 30 dollars a load). Gradient boosted trees on the same data miss by 2.2% to 4.8%.</p>
+<p><b>The main finding.</b> <code>quote_signal</code> looks like the best feature in the file and has to be left out. It follows the price in five of the ten labeled months, points exactly the wrong way in four, and carries nothing in August, November and December.</p>
+<p><b>December.</b> The fixed Lexington to Fort Wayne load goes from 841 dollars on day 1 to 887 dollars on day 31, because December is the last month of a quarter.</p>
+</div>
+
+<h2>1. What the data showed</h2>
+<p>The labeled file holds 48,000 loads from 1 January to 31 October 2025. The validation file holds 12,000 loads from 1 November to 31 December. So the real task is to price the next two months, and every choice below follows from that.</p>
+<figure><img src="figures/quote_signal.png"><figcaption>Figure 1. Correlation between <code>quote_signal</code> and rate per mile, one dot per day. It switches between about +1 and about -1 at month boundaries, and is noise in August. For the validation loads (shaded) I have no real rates, so I compared the signal with rates predicted from the other inputs: there is no link left.</figcaption></figure>
+
+<h2>2. Data problems and how I handled them</h2>
+<table>
+<tr><th style="width:27%">Problem</th><th class="n" style="width:11%">Labeled</th><th class="n" style="width:11%">Validation</th><th>What I did and why</th></tr>
+<tr><td><code>quote_signal</code> changes meaning over time</td><td class="n">all</td><td class="n">all</td><td>Not used. A test makes sure that changing it never changes a prediction.</td></tr>
+<tr><td>Corrupted rates</td><td class="n">677 (1.4%)</td><td class="n">unknown</td><td>These rates are 0.18 to 0.44 times, or 2.3 to 5.3 times, what the load should cost. Nothing lies between them and the normal loads, which stay within 10%. Left out of training.</td></tr>
+<tr><td>Negative weight</td><td class="n">292</td><td class="n">145</td><td>Treated as a sign error. With the sign dropped these loads fit as well as any other (spread 1.3%). Treated as missing, the spread is 2.8%.</td></tr>
+<tr><td>Missing weight</td><td class="n">300</td><td class="n">165</td><td>Filled with the typical weight, 31,300 lb.</td></tr>
+<tr><td>Missing <code>market_index</code></td><td class="n">374</td><td class="n">249</td><td>Filled with the mean of the same day, since the index moves by day.</td></tr>
+<tr><td>Cities never seen in training</td><td class="n">0</td><td class="n">1,447</td><td>Eight cities, Chicago among them. Priced from their place on the map (section 4).</td></tr>
+<tr><td>Lanes never seen in training</td><td class="n">0</td><td class="n">1,461</td><td>Priced from the two cities, with no lane correction.</td></tr>
+</table>
+
+<h2>3. Split and validation</h2>
+<p>I split by time, never at random. The model trains on everything before a window and predicts the next two months, three times: May to June, July to August, September to October. May to June is the closest twin of the real task, a normal month followed by the last month of a quarter.</p>
+<figure><img src="figures/backtest.png"><figcaption>Figure 2. Mean error on usable labels. On a random split the trees with <code>quote_signal</code> look best of all. On future months they are the worst choice in summer. A random split would have picked the wrong model.</figcaption></figure>
+<table>
+<tr><th>Test window</th><th class="n">Loads</th><th class="n">MAE, $</th><th class="n">Mean error, %</th><th class="n">Bias, %</th><th class="n">RMSE, $</th><th class="n">Eight hidden cities, %</th></tr>
+<tr><td>May to June</td><td class="n">9,571</td><td class="n">30.15</td><td class="n">1.23</td><td class="n">-0.15</td><td class="n">43.92</td><td class="n">1.36</td></tr>
+<tr><td>July to August</td><td class="n">9,538</td><td class="n">28.97</td><td class="n">1.24</td><td class="n">+0.39</td><td class="n">41.80</td><td class="n">1.38</td></tr>
+<tr><td>September to October</td><td class="n">9,379</td><td class="n">27.86</td><td class="n">1.19</td><td class="n">-0.04</td><td class="n">40.32</td><td class="n">1.39</td></tr>
+</table>
+<p>The last column removes eight random cities from training and scores only loads that touch them, to copy the unseen cities in the validation file. After the backtests I refit on all ten months.</p>
+
+<h2>4. The model and why I chose it</h2>
+<p>The model predicts the logarithm of rate per mile as a sum of simple parts, fitted with ridge regression. Prices behave like multipliers (a reefer costs about so many percent more, on any lane), and a sum of logs is exactly that. Trees cannot continue a trend past the last day they saw, which is what this task needs.</p>
+<ul>
+<li><b>Load:</b> smooth curves for distance and weight, and an effect for equipment.</li>
+<li><b>Place:</b> an effect per pickup city and delivery city. The effects form a smooth map, so a Gaussian process on latitude and longitude prices the eight new cities.</li>
+<li><b>Lane:</b> the average leftover of each lane, pulled towards zero when the lane has few loads. This cuts the error by about 0.16 points.</li>
+<li><b>Market:</b> <code>market_index</code>, plus a flag for days when the index sits on a raised level. It jumped on 16 April, fell back on 25 July and jumped again on 3 October. The jump days are found from the index alone, and the last level holds through December.</li>
+<li><b>Calendar:</b> slow growth of about 0.5% a month, and a rise through the last month of each quarter that depends on equipment.</li>
+</ul>
+<figure><img src="figures/calendar.png"><figcaption>Figure 3. Price change over the year with load, city and lane held fixed. March, June and September all climb and then drop back. The model (blue) carries the same pattern into December.</figcaption></figure>
+<figure class="s"><img src="figures/cities.png"><figcaption>Figure 4. City effects. Squares are the eight cities that appear only in the validation file, priced from their neighbours.</figcaption></figure>
+<p>Leaving parts out shows what they are worth. Without the quarter end part the July to August error grows from 1.24% to 5.10%, because the June rise is mistaken for lasting growth. Without the market level flag it is 1.71%.</p>
+
+<h2>5. The fixed December chart</h2>
+<figure><img src="../scorer_results/candidate_december.png"><figcaption>Figure 5. Produced by <code>score.py</code> from <code>data/december_chart_inputs.csv</code>.</figcaption></figure>
+<p>Only the date changes here, so the chart shows what the model believes about time. The weekly wave comes from <code>market_index</code>. The December inputs have no index, so I used the mean index of the same day from the validation file. The climb comes from the quarter end: between 30 November and 31 December the calendar alone adds 3.3% for a dry van, 6.0% for a reefer and 9.1% for a flatbed.</p>
+
+<h2>6. Limits</h2>
+<ul>
+<li>The December rise rests on three earlier quarter ends. If the holiday season behaves differently, this data cannot show it, because it has no earlier December.</li>
+<li>I saw the quarter end and market level patterns while looking at all ten months. The backtests train only on the past, but the idea to include those parts did not come from the past alone, so real error may be a little higher.</li>
+<li>The scores above leave out corrupted labels. If the hidden validation rates contain the same share of them, no model can predict those, and the averages will look much worse: with them included, September to October goes from an MAE of 28 to 84 dollars.</li>
+<li>The weekly wave in the chart depends on knowing the market index for the day. For real quotes further ahead, the index would need its own forecast.</li>
+</ul>
+</body></html>

@@ -1,0 +1,26 @@
+window,model,loads,MAE,MAPE_%,bias_%,RMSE
+May to Jun,Trees with quote_signal,9571,65.33,2.45,-1.26,108.32
+May to Jun,Trees without quote_signal,9571,60.61,2.49,-1.97,91.25
+May to Jun,Model without quarter end,9571,38.87,1.57,-0.46,59.34
+May to Jun,Model without market level,9571,31.55,1.28,-0.48,46.12
+May to Jun,Model without lanes,9571,33.74,1.39,-0.15,48.82
+May to Jun,Final model,9571,30.15,1.23,-0.15,43.92
+May to Jun,"Final model, 8 hidden cities",2136,32.16,1.36,-0.07,45.56
+Jul to Aug,Trees with quote_signal,9538,111.01,4.79,-0.25,165.7
+Jul to Aug,Trees without quote_signal,9538,61.5,2.64,2.35,86.98
+Jul to Aug,Model without quarter end,9538,118.2,5.1,5.06,151.35
+Jul to Aug,Model without market level,9538,39.61,1.71,1.3,55.72
+Jul to Aug,Model without lanes,9538,32.95,1.41,0.39,47.67
+Jul to Aug,Final model,9538,28.97,1.24,0.39,41.8
+Jul to Aug,"Final model, 8 hidden cities",2116,30.83,1.38,0.36,43.74
+Sep to Oct,Trees with quote_signal,9379,55.09,2.19,-1.72,81.45
+Sep to Oct,Trees without quote_signal,9379,60.47,2.51,-2.24,87.73
+Sep to Oct,Model without quarter end,9379,41.78,1.75,-1.06,65.18
+Sep to Oct,Model without market level,9379,31.13,1.32,-0.47,44.77
+Sep to Oct,Model without lanes,9379,32.31,1.38,-0.04,46.85
+Sep to Oct,Final model,9379,27.86,1.19,-0.04,40.32
+Sep to Oct,"Final model, 8 hidden cities",2086,31.85,1.39,-0.08,45.24
+Random split,Trees with quote_signal,9409,26.37,1.09,-0.01,40.0
+Random split,Trees without quote_signal,9409,35.46,1.5,-0.01,51.95
+Random split,Final model,9409,27.87,1.17,-0.0,40.37
+"Sep to Oct, all labels",Final model,9523,84.06,3.73,1.44,627.93

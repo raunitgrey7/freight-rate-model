@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# The labeled loads belong to Spotter, so they are not republished here.
+data/train_test.csv
+data/validation.csv
+data/validation_predictions_template.csv
